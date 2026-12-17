@@ -6783,13 +6783,19 @@ window.LG_MARCA = {"verde": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAtAAA
       if (!refs.msgs) return;
       var caixa = refs.msgs, alvo = caixa.scrollHeight;
       if (direto) {
-        // Ao abrir a thread, a área começa na borda de uma mensagem: mostra as últimas que cabem inteiras e não corta a de cima.
-        var pad = parseFloat(getComputedStyle(caixa).paddingTop) || 0;
+        // Ao abrir a thread, a área começa logo depois do fim de uma mensagem e mostra as últimas que cabem inteiras,
+        // sem cortar a de cima. Quando o que sobra embaixo é mais baixo que a área, ela ganha o espaço que falta.
         var base = caixa.getBoundingClientRect().top - caixa.scrollTop;
         var itens = caixa.children;
         for (var i = 0; i < itens.length; i++) {
-          var topo = Math.max(0, itens[i].getBoundingClientRect().top - base - pad);
-          if (caixa.scrollHeight - topo <= caixa.clientHeight || i === itens.length - 1) { alvo = topo; break; }
+          var topo = i === 0 ? 0 : Math.ceil(itens[i - 1].getBoundingClientRect().bottom - base);
+          var resto = caixa.scrollHeight - topo;
+          if (resto <= caixa.clientHeight || i === itens.length - 1) {
+            var falta = caixa.clientHeight - resto;
+            if (falta > 0 && topo > 0) caixa.style.paddingBottom = ((parseFloat(getComputedStyle(caixa).paddingBottom) || 0) + falta) + "px";
+            alvo = topo;
+            break;
+          }
         }
       }
       caixa.scrollTo({ top: alvo, behavior: direto || LG.reduzido ? "auto" : "smooth" });
